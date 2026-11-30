@@ -237,8 +237,50 @@
     </section>
 
     <section class="card">
-      <h2>📱 My Device</h2>
+  <h2>📱 My Device</h2>
 
+  <div id="deviceDetails">
+    <p class="muted">No device details registered yet.</p>
+  </div>
+
+  <form id="deviceDetailsForm">
+    <h3>Register Your Device</h3>
+
+    <label for="phoneBrand">Phone Brand</label>
+    <input
+      type="text"
+      id="phoneBrand"
+      placeholder="e.g. Samsung"
+      required
+    >
+
+    <label for="phoneModel">Phone Model</label>
+    <input
+      type="text"
+      id="phoneModel"
+      placeholder="e.g. Galaxy A15"
+      required
+    >
+
+    <label for="preferredPackage">Preferred Package</label>
+    <select id="preferredPackage" required>
+      <option value="">Select a package</option>
+      <option value="Essential">Essential – KSh 150/month</option>
+      <option value="Plus">Plus – KSh 250/month</option>
+      <option value="Complete">Complete – KSh 500/month</option>
+    </select>
+
+    <button type="submit" class="support-button">
+      Save Device Details
+    </button>
+
+    <p id="deviceFormMessage" class="muted"></p>
+  </form>
+
+  <p class="muted">
+    Registration records your interest only. No insurance cover is active.
+  </p>
+</section>
       <div class="device">
         <div class="device-icon">📱</div>
         <div>
@@ -389,7 +431,27 @@
 
         document.getElementById("customerPhone").textContent =
           "Phone: " + result.customer.phone;
+const deviceDetails = document.getElementById("deviceDetails");
 
+if (
+  result.customer.phone_brand &&
+  result.customer.phone_model &&
+  result.customer.preferred_package
+) {
+  deviceDetails.innerHTML = `
+    <p><strong>Phone:</strong> ${result.customer.phone_brand} ${result.customer.phone_model}</p>
+    <p><strong>Preferred Package:</strong> ${result.customer.preferred_package}</p>
+  `;
+
+  document.getElementById("phoneBrand").value =
+    result.customer.phone_brand;
+
+  document.getElementById("phoneModel").value =
+    result.customer.phone_model;
+
+  document.getElementById("preferredPackage").value =
+    result.customer.preferred_package;
+}
         status.textContent =
           "Your customer account is successfully connected.";
 
@@ -435,6 +497,51 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
     alert(error.message);
   }
 });
+   document.getElementById("deviceDetailsForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const message = document.getElementById("deviceFormMessage");
+  const button = event.target.querySelector("button");
+
+  const phoneBrand = document.getElementById("phoneBrand").value.trim();
+  const phoneModel = document.getElementById("phoneModel").value.trim();
+  const preferredPackage = document.getElementById("preferredPackage").value;
+
+  button.disabled = true;
+  message.textContent = "Saving your device details...";
+
+  try {
+    const response = await fetch(
+      "https://max-deviceguard-api.maxshitungu.workers.dev/api/customer/details",
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          phoneBrand,
+          phoneModel,
+          preferredPackage
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Could not save details.");
+    }
+
+    message.textContent = "Device details saved successfully!";
+    await loadCustomerProfile();
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}); 
     loadCustomerProfile();
   </script>
 
