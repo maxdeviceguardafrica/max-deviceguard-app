@@ -328,7 +328,49 @@
         insurance premiums or offers of active cover.
       </p>
     </section>
+<section class="card">
+  <h2>💳 Choose Your Payment Plan</h2>
 
+  <form id="paymentForm">
+    <label for="paymentPackage">Select Package</label>
+    <select id="paymentPackage" required>
+      <option value="">Choose a package</option>
+      <option value="Essential">Essential</option>
+      <option value="Plus">Plus</option>
+      <option value="Complete">Complete</option>
+    </select>
+
+    <label for="billingPeriod">Payment Period</label>
+    <select id="billingPeriod" required>
+      <option value="">Choose payment period</option>
+      <option value="monthly">Monthly</option>
+      <option value="yearly">Yearly</option>
+    </select>
+
+    <label for="paymentPhone">M-Pesa Phone Number</label>
+    <input
+      type="tel"
+      id="paymentPhone"
+      placeholder="2547XXXXXXXX"
+      required
+    >
+
+    <p id="paymentAmount" class="muted">
+      Select a package and payment period to see the amount.
+    </p>
+
+    <button type="submit" id="payButton">
+      Continue to M-Pesa Sandbox
+    </button>
+
+    <p id="paymentMessage" class="muted"></p>
+  </form>
+
+  <p class="plan-note">
+    Sandbox testing only. This does not activate insurance cover
+    or create an insurance policy.
+  </p>
+</section>
     <section class="card">
       <h2>My Account</h2>
 
@@ -389,6 +431,44 @@
   </footer>
 
   <script>
+    // Package prices for monthly and yearly payments
+const packagePrices = {
+  Essential: {
+    monthly: 150,
+    yearly: 1800
+  },
+  Plus: {
+    monthly: 250,
+    yearly: 3000
+  },
+  Complete: {
+    monthly: 500,
+    yearly: 6000
+  }
+};
+
+const paymentPackage = document.getElementById("paymentPackage");
+const billingPeriod = document.getElementById("billingPeriod");
+const paymentAmount = document.getElementById("paymentAmount");
+
+function updatePaymentAmount() {
+  const selectedPackage = paymentPackage.value;
+  const selectedPeriod = billingPeriod.value;
+
+  if (!selectedPackage || !selectedPeriod) {
+    paymentAmount.textContent =
+      "Select a package and payment period to see the amount.";
+    return;
+  }
+
+  const amount = packagePrices[selectedPackage][selectedPeriod];
+
+  paymentAmount.textContent =
+    `Amount to be requested: KSh ${amount.toLocaleString()}`;
+}
+
+paymentPackage.addEventListener("change", updatePaymentAmount);
+billingPeriod.addEventListener("change", updatePaymentAmount);
     async function loadCustomerProfile() {
       const status = document.getElementById("customerStatus");
       const accountStatus = document.getElementById("accountStatus");
@@ -546,6 +626,52 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
     button.disabled = false;
   }
 }); 
+    // Handle M-Pesa sandbox payment requests
+document.getElementById("paymentForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const button = document.getElementById("payButton");
+  const message = document.getElementById("paymentMessage");
+
+  const packageName = paymentPackage.value;
+  const billingPeriodValue = billingPeriod.value;
+  const phoneNumber = document.getElementById("paymentPhone").value.trim();
+
+  button.disabled = true;
+  message.textContent = "Sending M-Pesa payment request...";
+
+  try {
+    const response = await fetch(
+      "https://max-deviceguard-api.maxshitungu.workers.dev/api/mpesa/stk-push",
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          packageName,
+          billingPeriod: billingPeriodValue,
+          phoneNumber
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Could not start payment request.");
+    }
+
+    message.textContent =
+      "M-Pesa prompt requested. Check your phone and follow the sandbox instructions. Payment is not confirmed yet.";
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
     loadCustomerProfile();
   </script>
 
