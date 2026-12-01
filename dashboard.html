@@ -786,8 +786,25 @@ async function loadPaymentHistory() {
       const amountInfo = document.createElement("p");
       amountInfo.textContent = "Amount: KSh " + payment.amount;
 
-      const statusInfo = document.createElement("p");
-      statusInfo.textContent = "Status: " + payment.status;
+      
+const statusInfo = document.createElement("p");
+statusInfo.textContent = "Status: " + payment.status;
+statusInfo.style.fontWeight = "bold";
+statusInfo.style.padding = "6px 10px";
+statusInfo.style.borderRadius = "6px";
+statusInfo.style.display = "inline-block";
+
+if (payment.status === "SUCCESS") {
+  statusInfo.style.color = "#166534";
+  statusInfo.style.backgroundColor = "#dcfce7";
+} else if (payment.status === "FAILED") {
+  statusInfo.style.color = "#991b1b";
+  statusInfo.style.backgroundColor = "#fee2e2";
+} else {
+  statusInfo.style.color = "#92400e";
+  statusInfo.style.backgroundColor = "#fef3c7";
+}
+
 
       const dateInfo = document.createElement("p");
       dateInfo.textContent =
