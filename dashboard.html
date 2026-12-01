@@ -373,11 +373,20 @@
 
 </section>
 
+
 <section class="card">
   <h2>My Payment History</h2>
+
   <div id="paymentHistory" class="muted">
     Loading payment history...
   </div>
+
+  <button
+    type="button"
+    id="refreshPaymentHistory"
+    class="support-button">
+    Refresh Payment History
+  </button>
 </section>
 
 <section class="card">
@@ -803,6 +812,8 @@ async function loadPaymentHistory() {
 
 loadPaymentHistory();
 loadCustomerProfile();
+    document.getElementById("refreshPaymentHistory")
+  .addEventListener("click", loadPaymentHistory);
 
   </script>
 
