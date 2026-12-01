@@ -664,8 +664,25 @@ document.getElementById("paymentForm").addEventListener("submit", async (event) 
     }
 
     message.textContent =
-      "M-Pesa prompt requested. Check your phone and follow the sandbox instructions. Payment is not confirmed yet.";
+  "Sandbox request accepted. Checking payment status...";
+    if (result.paymentId) {
+  const statusResponse = await fetch(
+    "https://max-deviceguard-api.maxshitungu.workers.dev/api/mpesa/status?paymentId=" +
+      encodeURIComponent(result.paymentId),
+    {
+      method: "GET",
+      credentials: "include"
+    }
+  );
 
+  const statusResult = await statusResponse.json();
+
+  if (statusResponse.ok && statusResult.success) {
+    message.textContent =
+      "Payment status: " + statusResult.payment.status +
+      ". " + (statusResult.payment.result_description || "");
+  }
+}
   } catch (error) {
     message.textContent = error.message;
   } finally {
