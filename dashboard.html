@@ -665,24 +665,61 @@ document.getElementById("paymentForm").addEventListener("submit", async (event) 
 
     message.textContent =
   "Sandbox request accepted. Checking payment status...";
-    if (result.paymentId) {
-  const statusResponse = await fetch(
-    "https://max-deviceguard-api.maxshitungu.workers.dev/api/mpesa/status?paymentId=" +
-      encodeURIComponent(result.paymentId),
-    {
-      method: "GET",
-      credentials: "include"
+  
+if (result.paymentId) {
+  let paymentStatus = "PENDING";
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const statusResponse = await fetch(
+      "https://max-deviceguard-api.maxshitungu.workers.dev/api/mpesa/status?paymentId=" +
+        encodeURIComponent(result.paymentId),
+      {
+        method: "GET",
+        credentials: "include"
+      }
+    );
+
+    const statusResult = await statusResponse.json();
+
+    if (
+      !statusResponse.ok ||
+      !statusResult.success ||
+      !statusResult.payment
+    ) {
+      throw new Error(
+        statusResult.error || "Could not check payment status."
+      );
     }
-  );
 
-  const statusResult = await statusResponse.json();
+    const payment = statusResult.payment;
+    paymentStatus = payment.status;
 
-  if (statusResponse.ok && statusResult.success) {
+    if (paymentStatus === "SUCCESS") {
+      message.textContent = "Sandbox test payment successful. No insurance cover is activated.";
+      break;
+    }
+
+    if (paymentStatus === "FAILED") {
+      message.textContent =
+        "Payment failed: " +
+        (payment.result_description || "Please try again.");
+      break;
+    }
+
     message.textContent =
-      "Payment status: " + statusResult.payment.status +
-      ". " + (statusResult.payment.result_description || "");
+      "Payment is still pending. Waiting for Safaricom confirmation...";
+
+    if (attempt < 11) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+    }
+  }
+
+  if (paymentStatus === "PENDING") {
+    message.textContent =
+      "Payment is still pending. Please check again later.";
   }
 }
+
   } catch (error) {
     message.textContent = error.message;
   } finally {
