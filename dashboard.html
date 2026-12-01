@@ -370,9 +370,19 @@
     Sandbox testing only. This does not activate insurance cover
     or create an insurance policy.
   </p>
+
 </section>
-    <section class="card">
-      <h2>My Account</h2>
+
+<section class="card">
+  <h2>My Payment History</h2>
+  <div id="paymentHistory" class="muted">
+    Loading payment history...
+  </div>
+</section>
+
+<section class="card">
+  <h2>My Account</h2>
+
 
       <div class="menu-item">
         <span>📄 My Policy Documents</span>
@@ -726,7 +736,74 @@ if (result.paymentId) {
     button.disabled = false;
   }
 });
-    loadCustomerProfile();
+    
+async function loadPaymentHistory() {
+  const historyContainer = document.getElementById("paymentHistory");
+
+  historyContainer.textContent = "Loading payment history...";
+
+  try {
+    const response = await fetch(
+      "https://max-deviceguard-api.maxshitungu.workers.dev/api/mpesa/history",
+      {
+        method: "GET",
+        credentials: "include"
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Could not load payment history.");
+    }
+
+    historyContainer.textContent = "";
+
+    if (result.payments.length === 0) {
+      historyContainer.textContent = "You have no payment records yet.";
+      return;
+    }
+
+    result.payments.forEach(payment => {
+      const entry = document.createElement("div");
+      entry.className = "menu-item";
+
+      const details = document.createElement("div");
+
+      const packageInfo = document.createElement("strong");
+      packageInfo.textContent =
+        payment.package_name + " (" + payment.billing_period + ")";
+
+      const amountInfo = document.createElement("p");
+      amountInfo.textContent = "Amount: KSh " + payment.amount;
+
+      const statusInfo = document.createElement("p");
+      statusInfo.textContent = "Status: " + payment.status;
+
+      const dateInfo = document.createElement("p");
+      dateInfo.textContent =
+        "Date: " + new Date(payment.created_at).toLocaleString();
+
+      details.append(packageInfo, amountInfo, statusInfo, dateInfo);
+
+      if (payment.result_description) {
+        const description = document.createElement("p");
+        description.textContent = payment.result_description;
+        details.appendChild(description);
+      }
+
+      entry.appendChild(details);
+      historyContainer.appendChild(entry);
+    });
+
+  } catch (error) {
+    historyContainer.textContent = error.message;
+  }
+}
+
+loadPaymentHistory();
+loadCustomerProfile();
+
   </script>
 
 </body>
